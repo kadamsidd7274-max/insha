@@ -33,7 +33,7 @@
   ];
   const TAPES = [['dots-black', 'Black polka'], ['dots-pink', 'Pink polka'], ['pink', 'Pink'], ['sage', 'Sage'], ['cream', 'Cream'], ['black', 'Black'], ['gingham', 'Gingham'], ['stripes', 'Candy stripe']];
   const STICKERS = window.STICKERS || [];
-  const STICKER_CATS = ['Words', 'Tape', ...[...new Set(STICKERS.map(s => s.cat))]];
+  const STICKER_CATS = ['All', 'Words', 'Tape', ...[...new Set(STICKERS.map(s => s.cat))]];
   const PALETTE = ['#b3202e', '#2e6f8e', '#8a5a9e', '#4f6a45', '#c27a2c', '#4a2338'];
 
   const $ = s => document.querySelector(s);
@@ -101,7 +101,7 @@
   // ---------- geometry ----------
   let scale = 1;
   function layout() {
-    const sw = stage.clientWidth - 48, sh = stage.clientHeight - 8;
+    const sw = stage.clientWidth - 48, sh = stage.clientHeight - 52; // room above the binder for the hint
     const bw = Math.min(sw, sh * 2400 / 1235);
     binder.style.setProperty('--bw', bw + 'px');
     spreadEl.style.setProperty('--sw', SW);
@@ -141,7 +141,8 @@
     } else if (it.kind === 'tape') {
       el.classList.add('tape', 't-' + it.ref);
     }
-    const h = document.createElement('div'); h.className = 'handle'; h.title = 'Drag to resize and rotate'; el.appendChild(h);
+    const h = document.createElement('div'); h.className = 'handle'; h.title = 'Drag to make bigger or smaller'; el.appendChild(h);
+    const rh = document.createElement('div'); rh.className = 'handle rot'; rh.title = 'Drag to rotate'; el.appendChild(rh);
     el.addEventListener('pointerdown', onItemDown);
     el.addEventListener('dblclick', () => { if (it.kind === 'paper' || it.kind === 'word') startEdit(el.dataset.id); });
     return el;
@@ -204,10 +205,30 @@
     else { items.delete(h.id); const el = els.get(h.id); if (el) { el.remove(); els.delete(h.id); } store && store.del(h.id); if (selected === h.id) select(null); }
     render();
   }
+  function resized(o, f) {
+    if (o.kind === 'word') return { ...o, fs: clamp((o.fs || 54) * f, 10, 260) };
+    return { ...o, w: clamp(o.w * f, 24, 900), h: clamp(o.h * f, 12, 1200) };
+  }
+  // rough canonical box of an item, for finding an empty spot
+  const boxOf = o => o.kind === 'word' ? { w: (o.fs || 54) * .5 * (o.text || '').length + 20, h: (o.fs || 54) * 1.3 } : { w: o.w || 100, h: o.h || 100 };
+  function freeSpot(page, size) {
+    let best = null;
+    for (let y = 130; y <= PAGE_H - 130; y += 90) for (let x = 110; x <= 390; x += 70) {
+      let hit = 0;
+      for (const o of items.values()) {
+        if (o.page !== page) continue; const b = boxOf(o);
+        hit += Math.max(0, Math.min(x + size.w / 2, o.x + b.w / 2) - Math.max(x - size.w / 2, o.x - b.w / 2)) * Math.max(0, Math.min(y + size.h / 2, o.y + b.h / 2) - Math.max(y - size.h / 2, o.y - b.h / 2));
+      }
+      const score = hit * 1000 + Math.hypot(x - 250, y - 400); // least overlap, then nearest the middle
+      if (!best || score < best.score) best = { x, y, score };
+    }
+    return best;
+  }
   function addItem(base, at) {
     const side = at ? sideOfX(at.X) : activeSide;
-    const X = at ? at.X : (side ? 500 + GAP + 250 : 250) + (Math.random() * 60 - 30);
-    const Y = at ? at.Y : 400 + (Math.random() * 60 - 30);
+    const spot = at ? null : freeSpot(spread * 2 + side, boxOf(base));
+    const X = at ? at.X : (side ? 500 + GAP : 0) + spot.x;
+    const Y = at ? at.Y : spot.y;
     const it = { id: uid(), page: spread * 2 + side, x: clamp(side ? X - 500 - GAP : X, -60, 560), y: clamp(Y, -40, PAGE_H + 40), rot: Math.round(Math.random() * 10 - 5), z: maxZ() + 1, ...base };
     commit(it, null); select(it.id);
     if (it.kind === 'paper') setTimeout(() => startEdit(it.id), 50);
@@ -237,7 +258,7 @@
       toolbar.querySelectorAll('.inks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ink === (it.ink || 'ink'))));
     }
     const r = el.getBoundingClientRect(), tw = toolbar.offsetWidth, th = toolbar.offsetHeight;
-    let top = r.top - th - 14; if (top < 70) top = r.bottom + 14;
+    let top = r.top - th - 54; if (top < 70) top = r.bottom + 24; // clear of the rotate knob
     toolbar.style.top = clamp(top, 8, innerHeight - th - 8) + 'px';
     toolbar.style.left = clamp(r.left + r.width / 2 - tw / 2, 8, innerWidth - tw - 8) + 'px';
   }
@@ -253,6 +274,7 @@
     else if (act === 'back') { const minZ = Math.min(...[...items.values()].map(i => i.z || 0)); commit({ ...it, z: minZ - 1 }, it); }
     else if (act === 'dup') { const n = { ...it, id: uid(), x: it.x + 24, y: it.y + 24, z: maxZ() + 1 }; commit(n, null); select(n.id); }
     else if (act === 'write') startEdit(it.id);
+    else if (act === 'grow' || act === 'shrink') commit(resized(it, act === 'grow' ? 1.15 : 1 / 1.15), it);
     else if (act === 'smaller') commit({ ...it, fs: clamp((it.fs || 18) - 2, 10, 48) }, it);
     else if (act === 'bigger') commit({ ...it, fs: clamp((it.fs || 18) + 2, 10, 48) }, it);
     else if (act === 'delete') { commit(null, it); select(null); }
@@ -296,7 +318,7 @@
     const start = toCanon(e.clientX, e.clientY);
     const isHandle = e.target.classList.contains('handle');
     const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    localDrag = { id, mode: isHandle ? 'scale' : 'move', start, orig: { ...it }, X0: pageX(it), d0: Math.hypot(e.clientX - cx, e.clientY - cy) || 1, a0: Math.atan2(e.clientY - cy, e.clientX - cx), cx, cy, moved: false };
+    localDrag = { id, mode: isHandle ? (e.target.classList.contains('rot') ? 'rotate' : 'scale') : 'move', start, orig: { ...it }, X0: pageX(it), d0: Math.hypot(e.clientX - cx, e.clientY - cy) || 1, a0: Math.atan2(e.clientY - cy, e.clientX - cx), cx, cy, moved: false };
     el.setPointerCapture(e.pointerId);
     el.addEventListener('pointermove', onItemMove);
     el.addEventListener('pointerup', onItemUp, { once: true });
@@ -314,8 +336,8 @@
     } else {
       const f = clamp(Math.hypot(e.clientX - d.cx, e.clientY - d.cy) / d.d0, .15, 6);
       const a = Math.atan2(e.clientY - d.cy, e.clientX - d.cx);
-      cur.rot = Math.round((o.rot || 0) + (a - d.a0) * 180 / Math.PI);
-      if (o.kind === 'word') cur.fs = clamp((o.fs || 54) * f, 10, 260);
+      if (d.mode === 'rotate') cur.rot = Math.round((o.rot || 0) + (a - d.a0) * 180 / Math.PI);
+      else if (o.kind === 'word') cur.fs = clamp((o.fs || 54) * f, 10, 260);
       else { cur.w = clamp(o.w * f, 24, 900); cur.h = clamp(o.h * f, 12, 1200); if (o.kind === 'paper') cur.fs = clamp((o.fs || 18) * f, 8, 60); }
       d.moved = true;
     }
@@ -340,7 +362,7 @@
 
   // ---------- drawer ----------
   const drawer = $('#drawer'), tab = $('#drawer-tab'), grid = $('#grid'), chips = $('#chips');
-  let drawerTab = 'paper', cat = 'Words';
+  let drawerTab = 'stickers', cat = 'All';
   function openDrawer(open) { drawer.hidden = !open; tab.setAttribute('aria-expanded', String(open)); if (open) renderDrawer(); }
   tab.addEventListener('click', () => openDrawer(true));
   $('#drawer-close').addEventListener('click', () => openDrawer(false));
@@ -366,7 +388,7 @@
     } else if (cat === 'Tape') {
       html = TAPES.map(([k, n]) => `<button class="thumb" type="button" data-add="tape" data-key="${k}" aria-label="${n} tape"><div class="mini tape t-${k}" style="width:90px;height:22px;transform:rotate(-14deg)"></div></button>`).join('');
     } else {
-      html = STICKERS.filter(s => s.cat === cat).map(s => `<button class="thumb" type="button" data-add="sticker" data-key="${s.id}" aria-label="${s.id.replace(/^[a-z]+-/, '').replace(/-/g, ' ')}"><img loading="lazy" src="stickers/full/${s.id}.webp" alt=""></button>`).join('');
+      html = STICKERS.filter(s => cat === 'All' || s.cat === cat).map(s => `<button class="thumb" type="button" data-add="sticker" data-key="${s.id}" aria-label="${s.id.replace(/^[a-z]+-/, '').replace(/-/g, ' ')}"><img loading="lazy" src="stickers/full/${s.id}.webp" alt=""></button>`).join('');
     }
     grid.innerHTML = html;
     if (drawerTab === 'stickers' && cat === 'Words') grid.querySelectorAll('[data-i] .mini').forEach((s, i) => { s.textContent = WORDS[i][0]; });
