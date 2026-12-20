@@ -83,7 +83,17 @@
 
   <div class="phone-note" id="phone-note">This scrapbook is made for a laptop screen ✦</div>
 
+  <div class="lock" id="lock">
+    <form class="lock-card" id="lock-form">
+      <h2 class="title">our scrapbook</h2>
+      <label>secret word <input id="lock-word" type="password" autocomplete="current-password" required></label>
+      <label>your name <input id="lock-name" type="text" maxlength="30" autocomplete="nickname" required></label>
+      <button class="btn" type="submit">open ✦</button>
+      <p class="lock-msg" id="lock-msg" aria-live="polite"></p>
+    </form>
+  </div>
+
   <script src="stickers.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="backend.js"></script>
 </body>
 </html>

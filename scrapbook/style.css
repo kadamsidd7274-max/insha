@@ -186,3 +186,10 @@ button { cursor: pointer; }
   .phone-note { display: block; position: fixed; inset: auto 12px 12px; z-index: 300; background: var(--plum); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 14px; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .drawer { animation: none; } .cursor { transition: none; } }
+
+/* ---------- secret-word lock ---------- */
+.lock { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); }
+.lock-card { display: grid; gap: 14px; width: min(340px, 90vw); padding: 32px; background: var(--cream); border-radius: 18px; box-shadow: 0 10px 40px rgba(74,35,56,.15); text-align: center; user-select: text; }
+.lock-card label { display: grid; gap: 4px; text-align: left; font-size: 13px; color: var(--plum); }
+.lock-card input { font: inherit; padding: 10px 12px; border: 1.5px solid rgba(74,35,56,.3); border-radius: 10px; background: #fff; }
+.lock-msg { margin: 0; min-height: 1.4em; font-size: 13px; color: var(--red); }
