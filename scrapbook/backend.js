@@ -1,7 +1,7 @@
 // Firebase Realtime Database adapter: gives app.js the window.claude.use('db' | 'room' | 'user') shapes it expects.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getDatabase, ref, child, get, set, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+import { getDatabase, ref, child, get, set, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, push, query, limitToLast } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 // A web config is public by design. The database rules let only two Google accounts read or write.
 const firebaseConfig = {
@@ -83,6 +83,37 @@ function makeBackend(base, uid, name) {
   return { db, room, user };
 }
 
+function startChat(uid, name) {
+  const panel = $('#chat'), toggle = $('#chat-toggle'), badge = $('#chat-badge'), list = $('#chat-list'), input = $('#chat-input');
+  const chatRef = ref(rtdb, `${BASE}/chat`);
+  let unread = 0, loaded = false;
+  const show = open => {
+    panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open));
+    if (open) { unread = 0; badge.hidden = true; list.scrollTop = list.scrollHeight; input.focus(); }
+  };
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => show(panel.hidden));
+  $('#chat-close').addEventListener('click', () => show(false));
+  panel.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); }); // keep scrapbook shortcuts (undo, delete) out of the chat
+  $('#chat-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const text = input.value.trim().slice(0, 500); if (!text) return;
+    input.value = '';
+    push(chatRef, { by: uid, name, text, t: Date.now() }).catch(() => { input.value = text; });
+  });
+  onChildAdded(query(chatRef, limitToLast(200)), s => {
+    const m = s.val() || {}, mine = m.by === uid;
+    const li = document.createElement('li'); li.className = mine ? 'me' : 'them';
+    const meta = document.createElement('span'); meta.className = 'meta';
+    meta.textContent = `${mine ? 'you' : (m.name || 'Someone')} · ${new Date(m.t || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    const body = document.createElement('span'); body.className = 'text'; body.textContent = String(m.text || ''); // textContent: never runs HTML from a message
+    li.append(meta, body); list.appendChild(li);
+    list.scrollTop = list.scrollHeight;
+    if (loaded && panel.hidden && !mine) { unread++; badge.textContent = unread; badge.hidden = false; }
+  });
+  onValue(chatRef, () => { loaded = true; }, () => {}, { onlyOnce: true });
+}
+
 let opened = false;
 async function open(u) {
   const name = ((u.displayName || u.email || 'Someone').split(' ')[0]).slice(0, 30);
@@ -96,6 +127,7 @@ async function open(u) {
   if (opened) return; opened = true;
   if (!(await get(ref(rtdb, `${BASE}/meta`))).exists()) await set(ref(rtdb, `${BASE}/meta`), { pages: 2 });
   const api = makeBackend(BASE, u.uid, name);
+  startChat(u.uid, name);
   window.claude = { use: async n => api[n] || null };
   $('#lock').hidden = true;
   const s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s);
