@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Insha</title>
+  <meta name="claude:search" content="A private scrapbook diary letter: a closed black leather journal with a looping video in its cover window, tied with a red thread you drag or tap to untie. Inside, collaged spreads of paintings, stickers, tickets and handwritten notes turn like real pages, and a small record player sits in the corner. The back cover closes the book with a read again tag.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="image" href="img/df-base.webp" media="(min-width: 760px)">
+  <link rel="preload" as="image" href="img/pf-base.webp" media="(max-width: 759px)">
+</head>
+<body>
+  <header class="masthead">
+    <img class="wordmark" src="img/wordmark.png" alt="Insha" width="165" height="58">
+    <button class="player" id="player" type="button" aria-pressed="false" aria-label="Play music">
+      <img class="player-base" src="img/player.png" alt="" width="116" height="116">
+      <img class="player-disc" src="img/disc.png" alt="">
+      <img class="player-arm" src="img/tonearm.png" alt="">
+    </button>
+  </header>
+
+  <main class="stage" id="stage">
+    <!-- FRONT COVER -->
+    <section class="view cover-view is-active" id="view-front" aria-label="The closed diary">
+      <div class="cover" id="front-cover">
+        <img class="cover-layer" data-src-desktop="img/df-base.webp" data-src-phone="img/pf-base.webp" alt="A black leather diary with Insha written on a torn paper label">
+        <video class="cover-video" data-key="front" muted loop playsinline preload="auto" poster="img/front-poster.jpg">
+          <source src="video/front-loop.webm" type="video/webm">
+          <source src="video/front-loop.mp4" type="video/mp4">
+        </video>
+        <img class="cover-layer cover-top" data-src-desktop="img/df-top.webp" data-src-phone="img/pf-top.webp" alt="">
+        <svg class="thread-layer" id="thread-layer" aria-hidden="true"></svg>
+        <button class="knot-hit" id="knot" type="button" aria-label="Untie the thread to open the diary"></button>
+        <span class="untie-hint" id="untie-hint">untie me</span>
+      </div>
+    </section>
+
+    <!-- PAGES -->
+    <section class="view book-view" id="view-book" aria-label="The diary pages" aria-roledescription="book">
+      <div class="book" id="book">
+        <div class="leaf base left" id="base-left"></div>
+        <div class="leaf base right" id="base-right"></div>
+        <div class="flipper" id="flipper" hidden>
+          <div class="face front" id="flip-front"></div>
+          <div class="face back" id="flip-back"></div>
+        </div>
+        <img class="page-img" id="page-img" alt="">
+        <div class="page-flip" id="page-flip" hidden></div>
+        <button class="nav prev" id="prev" type="button" aria-label="Previous page"><img src="img/arrow-prev.png" alt=""></button>
+        <button class="nav next" id="next" type="button" aria-label="Next page"><img src="img/arrow-next.png" alt=""></button>
+        <span class="page-no" id="page-no" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <!-- BACK COVER -->
+    <section class="view cover-view" id="view-back" aria-label="The back cover">
+      <div class="cover" id="back-cover">
+        <img class="cover-layer" data-src-desktop="img/db-base.webp" data-src-phone="img/pb-base.webp" alt="The back of the diary: an envelope sealed with wax, pressed petals and a tag that says read again">
+        <video class="cover-video" data-key="back" muted loop playsinline preload="metadata" poster="img/back-poster.jpg">
+          <source src="video/back-loop.webm" type="video/webm">
+          <source src="video/back-loop.mp4" type="video/mp4">
+        </video>
+        <img class="cover-layer cover-top" data-src-desktop="img/db-top.webp" data-src-phone="img/pb-top.webp" alt="">
+        <button class="hotspot" id="read-again" type="button" aria-label="Read again"></button>
+        <button class="hotspot" id="read-again-knot" type="button" aria-label="Read again" tabindex="-1"></button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="credits">© 2026 Insha</footer>
+  <audio id="audio" preload="none"></audio>
+  <script src="app.js"></script>
+</body>
+</html>
