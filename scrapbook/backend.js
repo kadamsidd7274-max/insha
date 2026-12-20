@@ -130,7 +130,8 @@ async function open(u) {
   startChat(u.uid, name);
   window.claude = { use: async n => api[n] || null };
   $('#lock').hidden = true;
-  const s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s);
+  // bump ?v= here and in index.html on each release so browsers fetch fresh files
+  const s = document.createElement('script'); s.src = 'app.js?v=4'; document.body.appendChild(s);
 }
 
 const msg = $('#lock-msg'), btn = $('#lock-google');
