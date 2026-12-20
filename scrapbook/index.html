@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Our scrapbook</title>
+  <meta name="claude:search" content="A shared scrapbook journal for two: an open black leather ring binder with blank cream pages, and a drawer on the left full of paper styles and stickers. Drag paintings, die-cut stickers, nickname word stickers, washi tape and writing paper onto the pages, then move, resize, rotate, layer and write on them together in real time, with each other's cursors visible.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Arizonia&family=Caveat:wght@500&family=Homemade+Apple&family=Instrument+Serif:ital@0;1&family=Lovers+Quarrel&family=Monsieur+La+Doulaise&family=Mrs+Saint+Delafield&family=Nothing+You+Could+Do&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 class="title">our scrapbook</h1>
+    <div class="top-right">
+      <span class="sync" id="sync" aria-live="polite">connecting…</span>
+      <ul class="people" id="people" aria-label="Who is here"></ul>
+      <button class="btn ghost" id="undo" type="button" title="Undo (Ctrl+Z)">↶ undo</button>
+    </div>
+  </header>
+
+  <button class="drawer-tab" id="drawer-tab" type="button" aria-expanded="false" aria-controls="drawer">
+    <span>paper &amp; stickers</span>
+  </button>
+
+  <aside class="drawer" id="drawer" aria-label="Paper and stickers" hidden>
+    <div class="drawer-head">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-paper" aria-selected="true" type="button">Paper</button>
+        <button role="tab" id="tab-stickers" aria-selected="false" type="button">Stickers</button>
+      </div>
+      <button class="close" id="drawer-close" type="button" aria-label="Close drawer">×</button>
+    </div>
+    <p class="drawer-hint">Click to add, or drag onto a page.</p>
+    <div class="chips" id="chips" hidden></div>
+    <div class="custom-word" id="custom-word" hidden>
+      <input id="word-input" type="text" maxlength="40" placeholder="type any word…" aria-label="Custom word sticker">
+      <button class="btn" id="word-add" type="button">add</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="binder" id="binder">
+      <img class="binder-img" src="img/binder.webp" alt="" draggable="false">
+      <div class="spread" id="spread">
+        <div class="page-box left" data-side="0"><span class="page-label" id="label-left"></span></div>
+        <div class="page-box right" data-side="1"><span class="page-label" id="label-right"></span></div>
+        <div class="items" id="items"></div>
+        <div class="cursors" id="cursors" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="empty-hint" id="empty-hint">open the drawer on the left and start sticking ✦</div>
+  </main>
+
+  <nav class="pager" aria-label="Pages">
+    <button class="nav-btn" id="prev" type="button" aria-label="Previous pages"><img src="img/arrow-prev.png" alt=""></button>
+    <span class="pager-label" id="pager-label">pages 1–2</span>
+    <button class="nav-btn" id="next" type="button" aria-label="Next pages"><img src="img/arrow-next.png" alt=""></button>
+    <button class="btn" id="add-pages" type="button">+ two new pages</button>
+  </nav>
+
+  <div class="toolbar" id="toolbar" hidden role="toolbar" aria-label="Selected item">
+    <button type="button" data-act="front" title="Bring to front">⬆ front</button>
+    <button type="button" data-act="back" title="Send to back">⬇ back</button>
+    <button type="button" data-act="dup" title="Duplicate">⧉ copy</button>
+    <button type="button" data-act="write" class="for-text" title="Write on it">✎ write</button>
+    <select data-act="font" class="for-text" aria-label="Handwriting">
+      <option value="hand">handwriting</option>
+      <option value="caveat">marker</option>
+      <option value="script">script</option>
+      <option value="red">red notes</option>
+      <option value="type">typewriter</option>
+      <option value="serif">editorial</option>
+    </select>
+    <span class="inks for-text" role="group" aria-label="Ink colour"></span>
+    <button type="button" data-act="smaller" class="for-text" title="Smaller text">A−</button>
+    <button type="button" data-act="bigger" class="for-text" title="Bigger text">A+</button>
+    <button type="button" data-act="delete" class="danger" title="Delete (Del)">🗑</button>
+  </div>
+
+  <div class="phone-note" id="phone-note">This scrapbook is made for a laptop screen ✦</div>
+
+  <script src="stickers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
