@@ -195,6 +195,8 @@ button { cursor: pointer; }
 /* ---------- secret-word lock ---------- */
 .lock { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); }
 .lock-card { display: grid; gap: 14px; width: min(340px, 90vw); padding: 32px; background: var(--cream); border-radius: 18px; box-shadow: 0 10px 40px rgba(74,35,56,.15); text-align: center; user-select: text; }
-.lock-card label { display: grid; gap: 4px; text-align: left; font-size: 13px; color: var(--plum); }
-.lock-card input { font: inherit; padding: 10px 12px; border: 1.5px solid rgba(74,35,56,.3); border-radius: 10px; background: #fff; }
+.lock-sub { margin: -6px 0 6px; font: 18px "Homemade Apple", cursive; color: rgba(74,35,56,.6); }
+.btn.google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: var(--ink); border: 1.5px solid rgba(74,35,56,.25); min-height: 46px; font-weight: 500; }
+.btn.google:hover { background: #faf6f0; }
+.btn.google:disabled { opacity: .6; }
 .lock-msg { margin: 0; min-height: 1.4em; font-size: 13px; color: var(--red); }

@@ -1,9 +1,9 @@
 // Firebase Realtime Database adapter: gives app.js the window.claude.use('db' | 'room' | 'user') shapes it expects.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getDatabase, ref, child, get, set, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
-// A web config is public by design; the database rules and the secret word guard the data.
+// A web config is public by design. The database rules let only two Google accounts read or write.
 const firebaseConfig = {
   apiKey: 'AIzaSyCipUdBR5kRHQjpTScmi1x3uxljw91pBIE',
   authDomain: 'insidd7274.firebaseapp.com',
@@ -16,10 +16,9 @@ const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
 const rtdb = getDatabase(fb);
 const COLORS = ['#b3202e', '#2e6f8e', '#8a5a9e', '#4f6a45', '#c27a2c', '#4a2338'];
-const WORD_KEY = 'scrapbook-word', NAME_KEY = 'scrapbook-name';
+const BASE = 'scrapbook';
 
 const $ = s => document.querySelector(s);
-const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const clean = v => JSON.parse(JSON.stringify(v)); // RTDB rejects undefined values
 const docOf = s => ({ id: s.key, exists: s.exists(), data: () => s.val() || {} });
 
@@ -84,38 +83,34 @@ function makeBackend(base, uid, name) {
   return { db, room, user };
 }
 
-async function unlock(word, name, askIfNew) {
-  const { user: u } = await signInAnonymously(auth);
-  const base = `books/${await sha256(word)}`;
-  if (!(await get(ref(rtdb, `${base}/people`))).exists()) {
-    if (!askIfNew || !confirm('There is no scrapbook for that secret word yet. Start a new one?')) return false;
-    await set(ref(rtdb, `${base}/meta`), { pages: 2 });
+let opened = false;
+async function open(u) {
+  const name = ((u.displayName || u.email || 'Someone').split(' ')[0]).slice(0, 30);
+  try {
+    await set(ref(rtdb, `${BASE}/people/${u.uid}`), { name }); // fails unless the rules allow this account
+  } catch (x) {
+    if (/permission/i.test(x && (x.code || x.message))) { msg.textContent = `${u.email} isn't allowed into this scrapbook.`; await signOut(auth); }
+    else { console.error(x); msg.textContent = 'Could not connect. Check your internet and try again.'; }
+    return;
   }
-  await set(ref(rtdb, `${base}/people/${u.uid}`), { name });
-  const api = makeBackend(base, u.uid, name);
+  if (opened) return; opened = true;
+  if (!(await get(ref(rtdb, `${BASE}/meta`))).exists()) await set(ref(rtdb, `${BASE}/meta`), { pages: 2 });
+  const api = makeBackend(BASE, u.uid, name);
   window.claude = { use: async n => api[n] || null };
-  localStorage.setItem(WORD_KEY, word);
-  localStorage.setItem(NAME_KEY, name);
   $('#lock').hidden = true;
   const s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s);
-  return true;
 }
 
-const form = $('#lock-form'), msg = $('#lock-msg'), btn = form.querySelector('button');
-$('#lock-name').value = localStorage.getItem(NAME_KEY) || '';
-form.addEventListener('submit', async e => {
-  e.preventDefault();
-  const word = $('#lock-word').value.trim().toLowerCase(), name = $('#lock-name').value.trim().slice(0, 30);
-  if (!word || !name) return;
-  msg.textContent = 'opening…'; btn.disabled = true;
-  try { msg.textContent = (await unlock(word, name, true)) ? '' : 'Check the word and try again.'; }
-  catch (x) { console.error(x); msg.textContent = 'Could not connect. Check your internet and try again.'; }
+const msg = $('#lock-msg'), btn = $('#lock-google');
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: 'select_account' });
+btn.addEventListener('click', async () => {
+  msg.textContent = ''; btn.disabled = true;
+  try { await signInWithPopup(auth, provider); }
+  catch (x) { if (x.code !== 'auth/popup-closed-by-user' && x.code !== 'auth/cancelled-popup-request') { console.error(x); msg.textContent = 'Sign-in did not work. Please try again.'; } }
   btn.disabled = false;
 });
-
-// back on the same laptop: open straight away
-const savedWord = localStorage.getItem(WORD_KEY), savedName = localStorage.getItem(NAME_KEY);
-if (savedWord && savedName) {
-  msg.textContent = 'opening…';
-  unlock(savedWord, savedName, false).then(ok => { msg.textContent = ''; if (!ok) localStorage.removeItem(WORD_KEY); }, x => { console.error(x); msg.textContent = ''; });
-}
+// also opens straight away when this laptop is already signed in
+onAuthStateChanged(auth, u => {
+  if (u && u.isAnonymous) { signOut(auth); return; } // left over from the old secret-word login
+  if (u && !opened) { msg.textContent = 'opening…'; open(u).then(() => { if (opened) msg.textContent = ''; }); } });
